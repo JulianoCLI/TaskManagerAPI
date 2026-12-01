@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build, test and check coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build, test and verify coverage gate
+        run: ./mvnw -B verify
+
+      - name: Report coverage summary
+        if: always()
+        run: |
+          REPORT=target/site/jacoco/jacoco.csv
+          if [ ! -f "$REPORT" ]; then
+            echo "JaCoCo report not found." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          awk -F, 'NR > 1 {
+            missed += $8; covered += $9
+          } END {
+            total = missed + covered
+            if (total == 0) {
+              print "No lines instrumented."
+              exit
+            }
+            printf "## Test coverage\n\n"
+            printf "**Line coverage: %.1f%%** (%d/%d lines)\n\n", covered * 100 / total, covered, total
+            printf "Minimum required: 70%%\n"
+          }' "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          if-no-files-found: ignore

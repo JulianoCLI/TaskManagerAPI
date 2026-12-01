@@ -1,6 +1,31 @@
 # TaskManager API
 
+[![CI](https://github.com/JulianoCLI/TaskManagerAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/JulianoCLI/TaskManagerAPI/actions/workflows/ci.yml)
+
 Uma API simples para gerenciamento de tarefas, criada para fins de estudo sobre desenvolvimento backend com Java e Spring Boot utilizando Arquitetura Hexagonal.
+
+## Qualidade
+
+O pipeline de CI roda a cada push e pull request: compila, executa os **32 testes
+automatizados** e aplica um gate de cobertura via JaCoCo que **reprova o build
+abaixo de 70% de linhas cobertas**. A cobertura atual é de **98% das linhas**.
+
+Camadas testadas:
+
+| Camada | Testes | O que cobre |
+| --- | --- | --- |
+| `domain` | `TaskTest` | Invariantes da entidade, validação de título e id, atualização parcial |
+| `application` | `CreateTaskUseCaseTest`, `GetTaskUseCaseTest`, `UpdateTaskUseCaseTest`, `DeleteTaskUseCaseTest` | Regras de cada caso de uso e erros de tarefa inexistente |
+| `infrastructure` | `InMemoryTaskRepositoryTest` | Persistência em memória |
+| `infrastructure.http` | `TaskControllerTest`, `TaskApiErrorHandlingTest` | Contrato REST, status codes, validação de payload e tratamento global de exceções |
+
+Para rodar os testes com o gate de cobertura localmente:
+
+```bash
+./mvnw verify
+```
+
+O relatório de cobertura fica em `target/site/jacoco/index.html`.
 
 ## Install
 
